@@ -60,3 +60,14 @@
 #define BOARD_NEOPIXEL_PIN                  PC5
 
 #include "pins_MKS_MONSTER8_common.h"
+
+/**
+ * Phase-1 laser scope ownership:
+ * Release FAN1/FAN2 MCU pins so LASER_FEATURE can use them (ENA=PA1, PWM=PA0).
+ * Part-cooling stays on FAN0 (PA2). Hotend heatsink fan uses an always-on header.
+ */
+#undef FAN1_PIN
+#undef FAN2_PIN
+#define FAN1_PIN                            -1
+#define FAN2_PIN                            -1
+

@@ -1,0 +1,5 @@
+4639a24f9710d1cd5fd56c6ea01c134401d5929f897e0cb02ec1cb29ef1fd32a  .pio/build/mks_monster8/mks_monster8.bin
+size_bytes=219812
+env=mks_monster8
+version=2.1.2.8-MA-M8V2-2026-11-29
+flash_as=mks_monster8.bin  # onboard TF; renames to MKS_MONSTER8.CUR
