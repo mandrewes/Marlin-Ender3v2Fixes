@@ -62,10 +62,15 @@
 #include "pins_MKS_MONSTER8_common.h"
 
 /**
- * Phase-1 laser scope ownership:
- * Release FAN1/FAN2 MCU pins so LASER_FEATURE can use them (ENA=PA1, PWM=PA0).
- * Part-cooling stays on FAN0 (PA2). Hotend heatsink fan uses an always-on header.
+ * Laser/CNC ownership:
+ * No hotend/bed FETs in firmware. Release FAN1/FAN2 for laser ENA/PWM (PA1/PA0).
+ * FAN0 (PA2) remains available as an optional assist fan.
+ * (pins_MKS_MONSTER8_common.h does not guard HEATER_* with ifndef.)
  */
+#undef HEATER_0_PIN
+#undef HEATER_BED_PIN
+#define HEATER_0_PIN                        -1
+#define HEATER_BED_PIN                      -1
 #undef FAN1_PIN
 #undef FAN2_PIN
 #define FAN1_PIN                            -1

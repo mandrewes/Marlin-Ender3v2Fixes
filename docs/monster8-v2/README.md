@@ -1,8 +1,9 @@
 # Ender 3 V2 → MKS Monster8 V2 (Phase 1)
 
 Firmware for `BOARD_MKS_MONSTER8_V2` / PlatformIO env `mks_monster8`.
-Phase 1: motors + probe + heaters configured; **laser hardware disconnected**;
-oscilloscope on the laser PWM MOSFET output only.
+Laser/CNC-only machine: **no hotend, bed heater, thermistors, or extruder**
+(`EXTRUDERS 0`, all `TEMP_SENSOR_* 0`, heater pins `-1`). Probe + XYZ motion
+configured; laser PWM available for scope/owner bring-up.
 
 Cloud agents do **not** flash hardware and do **not** move axes or fire a laser.
 
@@ -14,7 +15,7 @@ Cloud agents do **not** flash hardware and do **not** move axes or fire a laser.
 | Env | `mks_monster8` |
 | Output name | `mks_monster8.bin` (PlatformIO rename) |
 | Bootloader flash name on SD | copy as `mks_monster8.bin` to the onboard TF card; after a good flash the board renames it to `MKS_MONSTER8.CUR` |
-| Version string | `2.1.2.8-MA-M8V2-2026-11-29` |
+| Version string | `2.1.2.8-MA-M8V2-LASER-2026-11-29` |
 
 ## Laser PWM pin / timer
 
@@ -62,18 +63,23 @@ One-line switches (comment `MKS_MINI_12864_V3` first):
 | --- | --- | --- |
 | X | 580 | Stock Ender stepper, conservative |
 | Y | 580 | Same |
-| Z | 1000 | Dual Z motors paralleled on Driver2 (Z1+Z2) |
+| Z | 1000 | Dual Z paralleled on Driver2 (split cable into J74) |
 | E0 | 650 | Stock extruder |
 
 MKS guidance ≈ motor rated current ÷ 1.41 × 0.8–0.9. Confirm motor labels and adjust with `M906` / EEPROM after first bring-up. UART jumper: one cap, 2nd from left, per driver; DIAG block empty.
+
+## Heaters / extruder
+
+None. `EXTRUDERS 0`, all temperature sensors `0`, `HEATER_0_PIN`/`HEATER_BED_PIN` = `-1`,
+thermal runaway for hotend/bed disabled, `PREHEAT_BEFORE_PROBING` off, power-loss recovery off.
+`E0_DRIVER_TYPE` commented out (no extruder driver).
 
 ## Fans
 
 | Fan | Wiring | Firmware |
 | --- | --- | --- |
-| Part cooling | FAN0 J11 (PA2), jumper VIN | `FAN0_PIN` |
-| Hotend heatsink | Always-on J4, jumper VIN | No MCU pin (hardware always-on) |
-| FAN1 / FAN2 | Reserved for laser ENA/PWM | Released to `-1` in `pins_MKS_MONSTER8_V2.h` |
+| FAN0 | Optional part/assist fan on J11 (PA2) | `FAN0_PIN` |
+| FAN1 / FAN2 | Laser ENA / PWM | Released to `-1` in `pins_MKS_MONSTER8_V2.h` |
 
 ## Probe / leveling
 
@@ -94,10 +100,10 @@ Marlin `pins_MKS_MONSTER8_common.h` / `_V2.h` match the wiring guide connector m
 Do **not** home, jog, or enable the laser from this document. Checks only:
 
 1. Silkscreen reads Monster8 V2.0; UART caps correct; DIAG empty; I2C EEPROM jumper on.
-2. PSU 24 V polarity on J9 (3 = +, 4 = −); heaters/thermistors on HE0/TH0 and H-BED/TB.
-3. Hotend fan on always-on VIN; part fan on FAN0 VIN; laser leads taped off.
-4. Probe on 3D_TOUCH + Z− by **position**, not wire colour.
-5. After power: five rail LEDs, always-on fans spin, USB enumerates or LCD boots, `M115` / temperatures look sane, `M119` endstops respond to hand presses, `M122` shows TMC UART.
+2. PSU 24 V polarity on J9 (3 = +, 4 = −). No thermistors/heaters fitted.
+3. Dual Z split cable into J74 (Driver2); X/Y endstops on J30/J32; probe on 3D_TOUCH + Z− (J34); mechanical Z unplugged.
+4. Laser leads taped off until owner wiring/test.
+5. After power: rail LEDs, USB or Mini12864 boots, `M115` shows `EXTRUDER_COUNT:0`, no MINTEMP, `M119` by hand, `M122` TMC UART on X/Y/Z.
 
 ## Flash (owner only)
 

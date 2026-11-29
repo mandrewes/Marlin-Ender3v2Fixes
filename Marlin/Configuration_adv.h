@@ -1332,7 +1332,7 @@
 
 // @section motion
 
-#define AXIS_RELATIVE_MODES { false, false, false, false }
+#define AXIS_RELATIVE_MODES { false, false, false }       // X Y Z (EXTRUDERS 0)
 
 // Add a Duplicate option for well-separated conjoined nozzles
 //#define MULTI_NOZZLE_DUPLICATION
@@ -1584,7 +1584,7 @@
 //#define DISABLE_REDUCED_ACCURACY_WARNING
 
 #if HAS_MANUAL_MOVE_MENU
-  #define MANUAL_FEEDRATE { 50*60, 50*60, 4*60, 2*60 } // (mm/min) Feedrates for manual moves along X, Y, Z, E from panel
+  #define MANUAL_FEEDRATE { 50*60, 50*60, 4*60 } // (mm/min) Feedrates for manual moves along X, Y, Z (no E)
   #define FINE_MANUAL_MOVE 0.025    // (mm) Smallest manual move (< 0.1mm) applying to Z on most machines
   #if IS_ULTIPANEL
     #define MANUAL_E_MOVES_RELATIVE // Display extruder move distance rather than "position"
@@ -1901,7 +1901,7 @@
    * an option on the LCD screen to continue the print from the last-known
    * point in the file.
    */
-  #define POWER_LOSS_RECOVERY
+  //#define POWER_LOSS_RECOVERY           // Disabled: EXTRUDERS 0 / laser-only (flow_percentage PLR path)
   #if ENABLED(POWER_LOSS_RECOVERY)
     #define PLR_ENABLED_DEFAULT       false // Power-Loss Recovery enabled by default. (Set with 'M413 Sn' & M500)
     //#define PLR_HEAT_BED_ON_REBOOT        // Heat up bed immediately on reboot to mitigate object detaching/warping.
@@ -3235,7 +3235,7 @@
   #endif
 
   #if AXIS_IS_TMC_CONFIG(Z)
-    #define Z_CURRENT      1000        // (mA) Dual Z in parallel on Driver2 (Z1+Z2 headers)
+    #define Z_CURRENT      1000        // (mA) Dual Z paralleled on Driver2 (split cable → J74)
     #define Z_CURRENT_HOME  Z_CURRENT
     #define Z_MICROSTEPS     16
     #define Z_RSENSE          0.11
@@ -3811,12 +3811,12 @@
 #define LASER_FEATURE
 #if ANY(SPINDLE_FEATURE, LASER_FEATURE)
   /**
-   * Monster8 V2 Phase-1 scope PWM:
+   * Monster8 V2 laser/CNC PWM (no heaters/extruder):
    *   PWM = PA0 (FAN2 header J13) → TIM2_CH1 in MARLIN_F4x7Vx PinMap_PWM
    *   ENA = PA1 (FAN1 header J12) → GPIO on/off (24 V low-side MOSFET)
    * Avoids PA8 (SERVO0 / 3D Touch). Timers in use elsewhere:
    *   STEP=TIM10, TEMP=TIM14, TONE=TIM6, SERVO=TIM7, SERIAL=TIM4.
-   * Laser hardware must stay disconnected; scope the FAN2 output/gate only.
+   * Keep laser disconnected until the owner wires/tests it; scope FAN2 first.
    */
   #define SPINDLE_LASER_ACTIVE_STATE    HIGH   // FAN1 MOSFET conducts when pin HIGH
   #define SPINDLE_LASER_ENA_PIN         PA1    // Former FAN1 — laser enable only

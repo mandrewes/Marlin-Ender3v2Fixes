@@ -28,7 +28,7 @@
 /**
  * Marlin release version identifier
  */
-#define SHORT_BUILD_VERSION "2.1.2.8-MA-M8V2-2026-11-29"
+#define SHORT_BUILD_VERSION "2.1.2.8-MA-M8V2-LASER-2026-11-29"
 
 /**
  * Verbose version identifier which should contain a reference to the location

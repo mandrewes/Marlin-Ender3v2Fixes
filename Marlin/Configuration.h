@@ -61,7 +61,7 @@
 // @section info
 
 // Author info of this build printed to the host during boot and M115
-#define STRING_CONFIG_H_AUTHOR "(mandrewes, Monster8 V2 Ender-3 V2)" // Original author or contributor.
+#define STRING_CONFIG_H_AUTHOR "(mandrewes, Monster8 V2 laser/CNC)" // Original author or contributor.
 //#define CUSTOM_VERSION_FILE Version.h // Path from the root directory (no quotes)
 
 // @section machine
@@ -72,13 +72,15 @@
 #endif
 
 /**
- * Monster8 V2 Phase-1 laser PWM ownership (scope only; laser hardware disconnected).
+ * Monster8 V2 laser/CNC build (no hotend, bed, thermistors, or extruder).
  * PA8 = SERVO0 / 3D Touch control — do NOT use for laser.
- * FAN0 (PA2) remains part-cooling. Hotend heatsink fan uses always-on header (no MCU pin).
- * FAN1/FAN2 MCU pins are released in pins_MKS_MONSTER8_V2.h for ENA/PWM.
- * Prefer onboard TF for firmware + print SD (LCD SD optional on Mini12864).
+ * HEATER_0 / HEATER_BED forced -1 so thermal code cannot own those FETs.
+ * FAN1/FAN2 MCU pins released in pins_MKS_MONSTER8_V2.h for laser ENA/PWM (PA1/PA0).
+ * Prefer onboard TF for firmware + G-code SD.
  */
 #define SDCARD_CONNECTION ONBOARD
+#define DIAG_JUMPERS_REMOVED                     // DIAG block empty (mechanical endstops / probe)
+// HEATER_0_PIN / HEATER_BED_PIN forced -1 in pins_MKS_MONSTER8_V2.h (common pins lack ifndef)
 
 
 // @section serial
@@ -138,7 +140,7 @@
 //#define BLUETOOTH
 
 // Name displayed in the LCD "Ready" message and Info menu
-#define CUSTOM_MACHINE_NAME "Ender3V2-M8"
+#define CUSTOM_MACHINE_NAME "Ender3V2-M8-LASER"
 //#define CONFIGURABLE_MACHINE_NAME // Add G-code M550 to set/report the machine name
 
 // Printer's unique ID, used by some programs to differentiate between machines.
@@ -176,7 +178,7 @@
 //#define U_DRIVER_TYPE  A4988
 //#define V_DRIVER_TYPE  A4988
 //#define W_DRIVER_TYPE  A4988
-#define E0_DRIVER_TYPE TMC2209
+//#define E0_DRIVER_TYPE TMC2209          // Unused: EXTRUDERS 0 (laser/CNC, no extruder)
 //#define E1_DRIVER_TYPE A4988
 //#define E2_DRIVER_TYPE A4988
 //#define E3_DRIVER_TYPE A4988
@@ -231,7 +233,7 @@
 
 // This defines the number of extruders
 // :[0, 1, 2, 3, 4, 5, 6, 7, 8]
-#define EXTRUDERS 1
+#define EXTRUDERS 0   // Laser/CNC: no extruder; LOGICAL_AXES == NUM_AXES (XYZ)
 
 // Generally expected filament diameter (1.75, 2.85, 3.0, ...). Used for Volumetric, Filament Width Sensor, etc.
 #define DEFAULT_NOMINAL_FILAMENT_DIA 1.75
@@ -591,7 +593,7 @@
  *   998 : Dummy Table that ALWAYS reads 25°C or the temperature defined below.
  *   999 : Dummy Table that ALWAYS reads 100°C or the temperature defined below.
  */
-#define TEMP_SENSOR_0 1    // 100k EPCOS (stock Ender hotend)
+#define TEMP_SENSOR_0 0    // No hotend sensor (laser/CNC)
 #define TEMP_SENSOR_1 0
 #define TEMP_SENSOR_2 0
 #define TEMP_SENSOR_3 0
@@ -599,7 +601,7 @@
 #define TEMP_SENSOR_5 0
 #define TEMP_SENSOR_6 0
 #define TEMP_SENSOR_7 0
-#define TEMP_SENSOR_BED 1  // 100k EPCOS (stock bed)
+#define TEMP_SENSOR_BED 0  // No heated bed (laser/CNC)
 #define TEMP_SENSOR_PROBE 0
 #define TEMP_SENSOR_CHAMBER 0
 #define TEMP_SENSOR_COOLER 0
@@ -715,7 +717,7 @@
  * PIDTEMP : PID temperature control (~4.1K)
  * MPCTEMP : Predictive Model temperature control. (~1.8K without auto-tune)
  */
-#define PIDTEMP           // See the PID Tuning Guide at https://reprap.org/wiki/PID_Tuning
+//#define PIDTEMP           // Disabled: no hotend (EXTRUDERS 0 / TEMP_SENSOR_0 0)
 //#define MPCTEMP         // See https://marlinfw.org/docs/features/model_predictive_control.html
 
 #define PID_MAX  255      // Limit hotend current while PID is active (see PID_FUNCTIONAL_RANGE below); 255=full current
@@ -828,7 +830,7 @@
  *
  * With this option disabled, bang-bang will be used. BED_LIMIT_SWITCHING enables hysteresis.
  */
-#define PIDTEMPBED
+//#define PIDTEMPBED          // Disabled: no heated bed (TEMP_SENSOR_BED 0)
 
 #if ENABLED(PIDTEMPBED)
   //#define MIN_BED_POWER 0   // Min power to improve PID stability (0..MAX_BED_POWER).
@@ -975,8 +977,8 @@
  * details can be tuned in Configuration_adv.h
  */
 
-#define THERMAL_PROTECTION_HOTENDS // Enable thermal protection for all extruders
-#define THERMAL_PROTECTION_BED     // Enable thermal protection for the heated bed
+//#define THERMAL_PROTECTION_HOTENDS // No hotend — do not leave heater FET under thermal control
+//#define THERMAL_PROTECTION_BED     // No bed heater
 //#define THERMAL_PROTECTION_CHAMBER // Enable thermal protection for the heated chamber
 // #define THERMAL_PROTECTION_COOLER  // Enable thermal protection for the laser cooling
 
@@ -1363,7 +1365,7 @@
  * Override with M92 (when enabled below)
  *                                      X, Y, Z [, I [, J [, K...]]], E0 [, E1[, E2...]]
  */
-#define DEFAULT_AXIS_STEPS_PER_UNIT   { 80, 80, 400, 500 }
+#define DEFAULT_AXIS_STEPS_PER_UNIT   { 80, 80, 400 }       // X Y Z (EXTRUDERS 0 → no E)
 
 /**
  * Enable support for M92. Disable to save at least ~530 bytes of flash.
@@ -1375,7 +1377,7 @@
  * Override with M203
  *                                      X, Y, Z [, I [, J [, K...]]], E0 [, E1[, E2...]]
  */
-#define DEFAULT_MAX_FEEDRATE          { 300, 300, 5, 25 }
+#define DEFAULT_MAX_FEEDRATE          { 300, 300, 5 }       // X Y Z
 
 //#define LIMITED_MAX_FR_EDITING        // Limit edit via M203 or LCD to DEFAULT_MAX_FEEDRATE * 2
 #if ENABLED(LIMITED_MAX_FR_EDITING)
@@ -1388,7 +1390,7 @@
  * Override with M201
  *                                      X, Y, Z [, I [, J [, K...]]], E0 [, E1[, E2...]]
  */
-#define DEFAULT_MAX_ACCELERATION      { 500, 500, 100, 1000 }
+#define DEFAULT_MAX_ACCELERATION      { 500, 500, 100 }     // X Y Z
 
 //#define LIMITED_MAX_ACCEL_EDITING     // Limit edit via M201 or LCD to DEFAULT_MAX_ACCELERATION * 2
 #if ENABLED(LIMITED_MAX_ACCEL_EDITING)
@@ -1864,7 +1866,7 @@
 //#define DELAY_BEFORE_PROBING 200  // (ms) To prevent vibrations from triggering piezo sensors
 
 // Require minimum nozzle and/or bed temperature for probing
-#define PREHEAT_BEFORE_PROBING
+//#define PREHEAT_BEFORE_PROBING  // Disabled: laser/CNC, no hotend
 #if ENABLED(PREHEAT_BEFORE_PROBING)
   #define PROBING_NOZZLE_TEMP 120   // (°C) Only applies to E0 at this time
   #define PROBING_BED_TEMP     50
