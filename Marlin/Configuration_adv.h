@@ -1002,6 +1002,8 @@
 
   // Feature: Switch into SW mode after a deploy. It makes the output pulse longer. Can be useful
   //          in special cases, like noisy or filtered input configurations.
+  // Creality 3D Touch: angle 60 leaves the pin down but the sensor is not armed.
+  // A menu Deploy (angle 10) changes color on a tap. Auto-home with this on does not.
   //#define BLTOUCH_FORCE_SW_MODE
 
   /**
@@ -1041,7 +1043,7 @@
    *
    * Set the default state here, change with 'M401 S' or UI, use M500 to save, M502 to reset.
    */
-  #define BLTOUCH_HS_MODE true
+  #define BLTOUCH_HS_MODE false
 
   #ifdef BLTOUCH_HS_MODE
     // The probe Z offset (M851 Z) is the height at which the probe triggers.
@@ -1332,7 +1334,7 @@
 
 // @section motion
 
-#define AXIS_RELATIVE_MODES { false, false, false, false }
+#define AXIS_RELATIVE_MODES { false, false, false }       // X Y Z (EXTRUDERS 0)
 
 // Add a Duplicate option for well-separated conjoined nozzles
 //#define MULTI_NOZZLE_DUPLICATION
@@ -1584,7 +1586,7 @@
 //#define DISABLE_REDUCED_ACCURACY_WARNING
 
 #if HAS_MANUAL_MOVE_MENU
-  #define MANUAL_FEEDRATE { 50*60, 50*60, 4*60, 2*60 } // (mm/min) Feedrates for manual moves along X, Y, Z, E from panel
+  #define MANUAL_FEEDRATE { 50*60, 50*60, 4*60 } // (mm/min) Feedrates for manual moves along X, Y, Z (no E)
   #define FINE_MANUAL_MOVE 0.025    // (mm) Smallest manual move (< 0.1mm) applying to Z on most machines
   #if IS_ULTIPANEL
     #define MANUAL_E_MOVES_RELATIVE // Display extruder move distance rather than "position"
@@ -1765,17 +1767,17 @@
    * LED Control Menu
    * Add LED Control to the LCD menu
    */
-  //#define LED_CONTROL_MENU
+  #define LED_CONTROL_MENU
   #if ENABLED(LED_CONTROL_MENU)
     #define LED_COLOR_PRESETS                 // Enable the Preset Color menu option
     //#define NEO2_COLOR_PRESETS              // Enable a second NeoPixel Preset Color menu option
     #if ENABLED(LED_COLOR_PRESETS)
       #define LED_USER_PRESET_RED        255  // User defined RED value
-      #define LED_USER_PRESET_GREEN      128  // User defined GREEN value
-      #define LED_USER_PRESET_BLUE         0  // User defined BLUE value
-      #define LED_USER_PRESET_WHITE      255  // User defined WHITE value
+      #define LED_USER_PRESET_GREEN      255  // User defined GREEN value
+      #define LED_USER_PRESET_BLUE       255  // User defined BLUE value
+      #define LED_USER_PRESET_WHITE        0  // User defined WHITE value
       #define LED_USER_PRESET_BRIGHTNESS 255  // User defined intensity
-      //#define LED_USER_PRESET_STARTUP       // Have the printer display the user preset color on startup
+      #define LED_USER_PRESET_STARTUP       // Have the printer display the user preset color on startup
     #endif
     #if ENABLED(NEO2_COLOR_PRESETS)
       #define NEO2_USER_PRESET_RED        255 // User defined RED value
@@ -1901,7 +1903,7 @@
    * an option on the LCD screen to continue the print from the last-known
    * point in the file.
    */
-  #define POWER_LOSS_RECOVERY
+  //#define POWER_LOSS_RECOVERY           // Disabled: EXTRUDERS 0 / laser-only (flow_percentage PLR path)
   #if ENABLED(POWER_LOSS_RECOVERY)
     #define PLR_ENABLED_DEFAULT       false // Power-Loss Recovery enabled by default. (Set with 'M413 Sn' & M500)
     //#define PLR_HEAT_BED_ON_REBOOT        // Heat up bed immediately on reboot to mitigate object detaching/warping.
@@ -3195,7 +3197,7 @@
   #endif
 
   #if AXIS_IS_TMC_CONFIG(X)
-    #define X_CURRENT       800        // (mA) RMS current. Multiply by 1.414 for peak current.
+    #define X_CURRENT       580        // (mA) RMS — Ender stock ~0.8–1.0 A; MKS ≈ rated/1.41*0.8
     #define X_CURRENT_HOME  X_CURRENT  // (mA) RMS current for homing. (Typically lower than *_CURRENT.)
     #define X_MICROSTEPS     16        // 0..256
     #define X_RSENSE          0.11
@@ -3215,7 +3217,7 @@
   #endif
 
   #if AXIS_IS_TMC_CONFIG(Y)
-    #define Y_CURRENT       800
+    #define Y_CURRENT       580
     #define Y_CURRENT_HOME  Y_CURRENT
     #define Y_MICROSTEPS     16
     #define Y_RSENSE          0.11
@@ -3235,7 +3237,7 @@
   #endif
 
   #if AXIS_IS_TMC_CONFIG(Z)
-    #define Z_CURRENT       800
+    #define Z_CURRENT      1000        // (mA) Dual Z paralleled on Driver2 (split cable → J74)
     #define Z_CURRENT_HOME  Z_CURRENT
     #define Z_MICROSTEPS     16
     #define Z_RSENSE          0.11
@@ -3335,7 +3337,7 @@
   #endif
 
   #if AXIS_IS_TMC_CONFIG(E0)
-    #define E0_CURRENT      800
+    #define E0_CURRENT      650
     #define E0_MICROSTEPS    16
     #define E0_RSENSE         0.11
     #define E0_CHAIN_POS     -1
@@ -3570,7 +3572,7 @@
    * M912 - Clear stepper driver overtemperature pre-warn condition flag.
    * M122 - Report driver parameters (Requires TMC_DEBUG)
    */
-  //#define MONITOR_DRIVER_STATUS
+  #define MONITOR_DRIVER_STATUS
 
   #if ENABLED(MONITOR_DRIVER_STATUS)
     #define CURRENT_STEP_DOWN     50  // (mA) Do not exceed the desired minimum current
@@ -3690,7 +3692,7 @@
    * Enable M122 debugging command for TMC stepper drivers.
    * M122 S0/1 will enable continuous reporting.
    */
-  //#define TMC_DEBUG
+  #define TMC_DEBUG
 
   /**
    * You can set your own advanced settings by filling in predefined functions.
@@ -3807,15 +3809,32 @@
  *
  * See https://marlinfw.org/docs/configuration/2.0.9/laser_spindle.html for more config details.
  */
-//#define SPINDLE_FEATURE
-//#define LASER_FEATURE
+//#define SPINDLE_FEATURE                       // Parked: laser mode only
+#define LASER_FEATURE
 #if ANY(SPINDLE_FEATURE, LASER_FEATURE)
-  #define SPINDLE_LASER_ACTIVE_STATE    LOW    // Set to "HIGH" if SPINDLE_LASER_ENA_PIN is active HIGH
+  /**
+   * Monster8 V2 laser/CNC — v2 "direct PWM" (no MOSFET in the PWM path):
+   *   PWM = PC7 = Driver6 (E3) STEP → TIM8_CH2 (first PC_7 match in MARLIN_F4x7Vx PinMap_PWM).
+   *         Reach it on J67 pin 2 (E3-STEP) or Driver6 socket STEP pin, Driver6 module removed.
+   *         Path: MCU pin 64 → R135 series network → socket/J67. 3.3 V push-pull, FT (5 V tolerant).
+   *         Floats at reset until Marlin init → the interface needs a pull-down (10k) to stay OFF.
+   *   ENA = PA1 (FAN1 header J12) → 24 V low-side MOSFET, drives the laser-supply relay coil (unchanged).
+   *         Logic-level alternative: PC6 (Driver6 DIR, J67 pin 3, plain GPIO) — never PC8/E3-EN (R131 pull-up).
+   *   TIM8 is not used by STEP=TIM10, TEMP=TIM14, TONE=TIM6, SERVO=TIM7, SERIAL=TIM4, nor any other active pin.
+   *   Driver6 is unused (EXTRUDERS 0); E3 step pins are released in pins_MKS_MONSTER8_V2.h.
+   *   Fallback (v1): PWM = PA0 (FAN2 J13, TIM2_CH1) through the fan MOSFET.
+   * Keep laser disconnected until the owner wires/tests it; scope J67 pin 2 first.
+   */
+  #define SPINDLE_LASER_ACTIVE_STATE    HIGH   // FAN1 MOSFET conducts when pin HIGH
+  #define SPINDLE_LASER_ENA_PIN         PA1    // Former FAN1 — laser enable only (relay coil)
+  //#define SPINDLE_LASER_ENA_PIN       PC6    // Alternative: logic-level enable on Driver6 DIR / J67 pin 3
+  #define SPINDLE_LASER_PWM_PIN         PC7    // Driver6 STEP / J67 pin 2 — direct 3.3 V TIM8_CH2 PWM
+  //#define SPINDLE_LASER_PWM_PIN       PA0    // v1 fallback: former FAN2 (24 V MOSFET output)
 
   #define SPINDLE_LASER_USE_PWM                // Enable if your controller supports setting the speed/power
   #if ENABLED(SPINDLE_LASER_USE_PWM)
     #define SPINDLE_LASER_PWM_INVERT    false  // Set to "true" if the speed/power goes up when you want it to go slower
-    #define SPINDLE_LASER_FREQUENCY     2500   // (Hz) Spindle/laser frequency (only on supported HALs: AVR, ESP32, and LPC)
+    #define SPINDLE_LASER_FREQUENCY     1000   // (Hz) 1 kHz HW PWM (TIM8 on PC7)
                                                // ESP32: If SPINDLE_LASER_PWM_PIN is onboard then <=78125Hz. For I2S expander
                                                //  the frequency determines the PWM resolution. 2500Hz = 0-100, 977Hz = 0-255, ...
                                                //  (250000 / SPINDLE_LASER_FREQUENCY) = max value.
@@ -3890,7 +3909,7 @@
       #define SPEED_POWER_INTERCEPT       0    // (%) 0-100 i.e., Minimum power percentage
       #define SPEED_POWER_MIN             0    // (%) 0-100
       #define SPEED_POWER_MAX           100    // (%) 0-100
-      #define SPEED_POWER_STARTUP        80    // (%) M3/M4 speed/power default (with no arguments)
+      #define SPEED_POWER_STARTUP         0    // (%) Safe default: M3/Toggle with no power stays OFF
     #endif
 
     // Define the minimum and maximum test pulse time values for a laser test fire function
@@ -3908,7 +3927,10 @@
     * value. Too low and it could turn off during a very slow move; too high and
     * the material could ignite.
     */
-    #define LASER_SAFETY_TIMEOUT_MS     1000   // (ms)
+    // 30s so a screen toggle holds a steady PWM long enough to scope.
+    // The 1s default dropped the pin before a scope could trigger.
+    // Toggle Laser off when done. Startup power is still 0.
+    #define LASER_SAFETY_TIMEOUT_MS    30000   // (ms)
 
     /**
      * Any M3 or G1/2/3/5 command with the 'I' parameter enables continuous inline power mode.

@@ -1,0 +1,6 @@
+9469dd5ab482c5a65c8107526d7432b6194aa55a78ab0d774546ef7699e85a45  /opt/cursor/artifacts/mks_monster8.bin
+size_bytes=189348
+env=mks_monster8
+version=2.1.2.8-MA-M8V2-LASER-2026-11-29
+flash_as=mks_monster8.bin  # onboard TF; renames to MKS_MONSTER8.CUR
+machine=laser/CNC only (EXTRUDERS 0, no heaters/thermistors)

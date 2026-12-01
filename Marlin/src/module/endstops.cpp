@@ -303,7 +303,65 @@ void Endstops::resync() {
   }
 #endif
 
+#if HAS_Z_MIN_STATE && HAS_BED_PROBE
+  // Record every Z-min pin change from the stepper ISR. Printed later from
+  // event_handler(), because a serial print here would stall the step pulse.
+  struct ZTouchSample { uint32_t ms; int32_t steps; uint8_t flags; };
+  static constexpr uint8_t ZTOUCH_N = 32;
+  static volatile uint8_t ztouch_w = 0, ztouch_r = 0, ztouch_drop = 0;
+  static volatile ZTouchSample ztouch_q[ZTOUCH_N];
+
+  static void note_z_touch(const bool raw, const bool hit, const bool enabled,
+                           const bool moving, const bool dir_rev) {
+    static bool last_raw, last_hit;
+    static bool have_last = false;
+    if (have_last && raw == last_raw && hit == last_hit) return;
+    have_last = true;
+    last_raw = raw;
+    last_hit = hit;
+    const uint8_t next = (ztouch_w + 1) & (ZTOUCH_N - 1);
+    if (next == ztouch_r) { ztouch_drop = 1; return; }
+    volatile ZTouchSample *dst = &ztouch_q[ztouch_w];
+    dst->ms = millis();
+    dst->steps = stepper.position(Z_AXIS);
+    dst->flags = uint8_t(raw) | (uint8_t(hit) << 1) | (uint8_t(enabled) << 2)
+               | (uint8_t(moving) << 3) | (uint8_t(dir_rev) << 4);
+    ztouch_w = next;
+  }
+
+  static void report_z_touch() {
+    if (ztouch_drop) {
+      ztouch_drop = 0;
+      SERIAL_ECHOLNPGM("ZTOUCH MISSED");
+    }
+    while (ztouch_r != ztouch_w) {
+      const uint8_t i = ztouch_r;
+      ztouch_r = (ztouch_r + 1) & (ZTOUCH_N - 1);
+      const float z_mm = float(ztouch_q[i].steps) * planner.mm_per_step[Z_AXIS];
+      const uint8_t flags = ztouch_q[i].flags;
+      SERIAL_ECHOLNPGM("ZTOUCH Z=", z_mm,
+        " raw=", int(TEST(flags, 0)),
+        " hit=", int(TEST(flags, 1)),
+        " en=", int(TEST(flags, 2)),
+        " mov=", int(TEST(flags, 3)),
+        " rev=", int(TEST(flags, 4)));
+    }
+    if (!planner.has_blocks_queued()) return;
+    static millis_t next_zpos = 0;
+    const millis_t now = millis();
+    if (PENDING(now, next_zpos)) return;
+    next_zpos = now + 200;
+    const bool raw = READ(Z_MIN_PIN);
+    SERIAL_ECHOLNPGM("ZPOS Z=", planner.get_axis_position_mm(Z_AXIS),
+      " raw=", int(raw),
+      " en=", int(Endstops::z_probe_enabled));
+  }
+#endif
+
 void Endstops::event_handler() {
+  #if HAS_Z_MIN_STATE && HAS_BED_PROBE
+    report_z_touch();
+  #endif
   static endstop_mask_t prev_hit_state; // = 0
   if (hit_state == prev_hit_state) return;
   prev_hit_state = hit_state;
@@ -880,6 +938,16 @@ void Endstops::update() {
       }
     }
   #endif // HAS_W_AXIS
+
+  #if HAS_Z_MIN_STATE && HAS_BED_PROBE
+    note_z_touch(
+      READ(Z_MIN_PIN),
+      TEST(live_state, Z_MIN),
+      z_probe_enabled,
+      AXIS_IS_MOVING(Z),
+      AXIS_DIR_REV(Z)
+    );
+  #endif
 
 } // Endstops::update()
 
