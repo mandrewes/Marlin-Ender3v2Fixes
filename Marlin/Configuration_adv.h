@@ -1002,6 +1002,8 @@
 
   // Feature: Switch into SW mode after a deploy. It makes the output pulse longer. Can be useful
   //          in special cases, like noisy or filtered input configurations.
+  // Creality 3D Touch: angle 60 leaves the pin down but the sensor is not armed.
+  // A menu Deploy (angle 10) changes color on a tap. Auto-home with this on does not.
   //#define BLTOUCH_FORCE_SW_MODE
 
   /**
@@ -1041,7 +1043,7 @@
    *
    * Set the default state here, change with 'M401 S' or UI, use M500 to save, M502 to reset.
    */
-  #define BLTOUCH_HS_MODE true
+  #define BLTOUCH_HS_MODE false
 
   #ifdef BLTOUCH_HS_MODE
     // The probe Z offset (M851 Z) is the height at which the probe triggers.
@@ -1765,17 +1767,17 @@
    * LED Control Menu
    * Add LED Control to the LCD menu
    */
-  //#define LED_CONTROL_MENU
+  #define LED_CONTROL_MENU
   #if ENABLED(LED_CONTROL_MENU)
     #define LED_COLOR_PRESETS                 // Enable the Preset Color menu option
     //#define NEO2_COLOR_PRESETS              // Enable a second NeoPixel Preset Color menu option
     #if ENABLED(LED_COLOR_PRESETS)
       #define LED_USER_PRESET_RED        255  // User defined RED value
-      #define LED_USER_PRESET_GREEN      128  // User defined GREEN value
-      #define LED_USER_PRESET_BLUE         0  // User defined BLUE value
-      #define LED_USER_PRESET_WHITE      255  // User defined WHITE value
+      #define LED_USER_PRESET_GREEN      255  // User defined GREEN value
+      #define LED_USER_PRESET_BLUE       255  // User defined BLUE value
+      #define LED_USER_PRESET_WHITE        0  // User defined WHITE value
       #define LED_USER_PRESET_BRIGHTNESS 255  // User defined intensity
-      //#define LED_USER_PRESET_STARTUP       // Have the printer display the user preset color on startup
+      #define LED_USER_PRESET_STARTUP       // Have the printer display the user preset color on startup
     #endif
     #if ENABLED(NEO2_COLOR_PRESETS)
       #define NEO2_USER_PRESET_RED        255 // User defined RED value
@@ -3811,21 +3813,28 @@
 #define LASER_FEATURE
 #if ANY(SPINDLE_FEATURE, LASER_FEATURE)
   /**
-   * Monster8 V2 laser/CNC PWM (no heaters/extruder):
-   *   PWM = PA0 (FAN2 header J13) → TIM2_CH1 in MARLIN_F4x7Vx PinMap_PWM
-   *   ENA = PA1 (FAN1 header J12) → GPIO on/off (24 V low-side MOSFET)
-   * Avoids PA8 (SERVO0 / 3D Touch). Timers in use elsewhere:
-   *   STEP=TIM10, TEMP=TIM14, TONE=TIM6, SERVO=TIM7, SERIAL=TIM4.
-   * Keep laser disconnected until the owner wires/tests it; scope FAN2 first.
+   * Monster8 V2 laser/CNC — v2 "direct PWM" (no MOSFET in the PWM path):
+   *   PWM = PC7 = Driver6 (E3) STEP → TIM8_CH2 (first PC_7 match in MARLIN_F4x7Vx PinMap_PWM).
+   *         Reach it on J67 pin 2 (E3-STEP) or Driver6 socket STEP pin, Driver6 module removed.
+   *         Path: MCU pin 64 → R135 series network → socket/J67. 3.3 V push-pull, FT (5 V tolerant).
+   *         Floats at reset until Marlin init → the interface needs a pull-down (10k) to stay OFF.
+   *   ENA = PA1 (FAN1 header J12) → 24 V low-side MOSFET, drives the laser-supply relay coil (unchanged).
+   *         Logic-level alternative: PC6 (Driver6 DIR, J67 pin 3, plain GPIO) — never PC8/E3-EN (R131 pull-up).
+   *   TIM8 is not used by STEP=TIM10, TEMP=TIM14, TONE=TIM6, SERVO=TIM7, SERIAL=TIM4, nor any other active pin.
+   *   Driver6 is unused (EXTRUDERS 0); E3 step pins are released in pins_MKS_MONSTER8_V2.h.
+   *   Fallback (v1): PWM = PA0 (FAN2 J13, TIM2_CH1) through the fan MOSFET.
+   * Keep laser disconnected until the owner wires/tests it; scope J67 pin 2 first.
    */
   #define SPINDLE_LASER_ACTIVE_STATE    HIGH   // FAN1 MOSFET conducts when pin HIGH
-  #define SPINDLE_LASER_ENA_PIN         PA1    // Former FAN1 — laser enable only
-  #define SPINDLE_LASER_PWM_PIN         PA0    // Former FAN2 — laser PWM only
+  #define SPINDLE_LASER_ENA_PIN         PA1    // Former FAN1 — laser enable only (relay coil)
+  //#define SPINDLE_LASER_ENA_PIN       PC6    // Alternative: logic-level enable on Driver6 DIR / J67 pin 3
+  #define SPINDLE_LASER_PWM_PIN         PC7    // Driver6 STEP / J67 pin 2 — direct 3.3 V TIM8_CH2 PWM
+  //#define SPINDLE_LASER_PWM_PIN       PA0    // v1 fallback: former FAN2 (24 V MOSFET output)
 
   #define SPINDLE_LASER_USE_PWM                // Enable if your controller supports setting the speed/power
   #if ENABLED(SPINDLE_LASER_USE_PWM)
     #define SPINDLE_LASER_PWM_INVERT    false  // Set to "true" if the speed/power goes up when you want it to go slower
-    #define SPINDLE_LASER_FREQUENCY     1000   // (Hz) 1 kHz HW PWM for scope Phase-1
+    #define SPINDLE_LASER_FREQUENCY     1000   // (Hz) 1 kHz HW PWM (TIM8 on PC7)
                                                // ESP32: If SPINDLE_LASER_PWM_PIN is onboard then <=78125Hz. For I2S expander
                                                //  the frequency determines the PWM resolution. 2500Hz = 0-100, 977Hz = 0-255, ...
                                                //  (250000 / SPINDLE_LASER_FREQUENCY) = max value.
@@ -3918,7 +3927,10 @@
     * value. Too low and it could turn off during a very slow move; too high and
     * the material could ignite.
     */
-    #define LASER_SAFETY_TIMEOUT_MS     1000   // (ms)
+    // 30s so a screen toggle holds a steady PWM long enough to scope.
+    // The 1s default dropped the pin before a scope could trigger.
+    // Toggle Laser off when done. Startup power is still 0.
+    #define LASER_SAFETY_TIMEOUT_MS    30000   // (ms)
 
     /**
      * Any M3 or G1/2/3/5 command with the 'I' parameter enables continuous inline power mode.

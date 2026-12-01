@@ -32,6 +32,7 @@
 #include "menu_addon.h"
 
 #include "../../module/motion.h"
+#include "../../module/planner.h"
 #include "../../gcode/parser.h" // for inch support
 #include "../../module/temperature.h"
 
@@ -676,6 +677,70 @@ void menu_move() {
 
 #endif // FT_MOTION_MENU
 
+//
+// Manual Z home for the laser focus plate.
+// Jog is not clamped to Z=0, because the machine often boots with logical Z at 0
+// while the head is still up in the air. Click the jog screen to leave it.
+// "Set Z=0 Here" makes the current height read as the saved Z offset.
+//
+
+static float z_offset_last = 0;
+static bool z_offset_ready = false;
+
+static void z_offset_apply_delta() {
+  #if HAS_WORKSPACE_OFFSET
+    const float delta = motion.home_offset.z - z_offset_last;
+    z_offset_last = motion.home_offset.z;
+    motion.workspace_offset.z += delta;
+  #endif
+}
+
+static void lcd_manual_z_jog() {
+  if (ui.use_click()) return ui.goto_previous_screen_no_defer();
+  if (ui.encoderPosition && !ui.manual_move.processing) {
+    const float diff = float(int32_t(ui.encoderPosition)) * ui.manual_move.menu_scale;
+    (void)ui.manual_move.apply_diff(Z_AXIS, diff, -250.0f, 250.0f);
+    ui.manual_move.soon(Z_AXIS);
+    ui.refresh(LCDVIEW_REDRAW_NOW);
+  }
+  ui.encoderPosition = 0;
+  if (ui.should_draw()) {
+    MenuEditItemBase::itemIndex = Z_AXIS;
+    const float pos = ui.manual_move.axis_value(Z_AXIS);
+    MenuEditItemBase::draw_edit_screen(GET_TEXT_F(MSG_MOVE_Z), ftostr41sign(pos));
+  }
+}
+
+static void set_z_zero_here() {
+  planner.synchronize();
+  #if HAS_WORKSPACE_OFFSET
+    motion.workspace_offset.z = -motion.position.z + motion.home_offset.z;
+  #else
+    motion.position.z = motion.home_offset.z;
+    motion.sync_plan_position();
+  #endif
+  motion.set_axis_homed(Z_AXIS);
+  ui.completion_feedback();
+}
+
+void menu_manual_z() {
+  if (!z_offset_ready) {
+    z_offset_last = motion.home_offset.z;
+    z_offset_ready = true;
+  }
+
+  START_MENU();
+  BACK_ITEM(MSG_MOTION);
+
+  SUBMENU_f(F("10"), MSG_MOVE_N_MM, []{ ui.manual_move.menu_scale = 10; ui.goto_screen(lcd_manual_z_jog); });
+  SUBMENU_f(F("1"), MSG_MOVE_N_MM, []{ ui.manual_move.menu_scale = 1; ui.goto_screen(lcd_manual_z_jog); });
+  SUBMENU_f(F("0.1"), MSG_MOVE_N_MM, []{ ui.manual_move.menu_scale = 0.1f; ui.goto_screen(lcd_manual_z_jog); });
+  ACTION_ITEM(MSG_SET_Z_ZERO, set_z_zero_here);
+  EDIT_ITEM(float52sign, MSG_LASER_Z_OFFSET, &motion.home_offset.z, -20.0f, 20.0f, z_offset_apply_delta);
+
+  END_MENU();
+}
+
 void menu_motion() {
 
   START_MENU();
@@ -702,6 +767,8 @@ void menu_motion() {
       MAIN_AXIS_MAP(_HOME_ITEM);
     #endif
   #endif
+
+  SUBMENU(MSG_MANUAL_Z_HOME, menu_manual_z);
 
   //
   // M493 - Fixed-Time Motion
