@@ -2450,8 +2450,14 @@
 #define Z_SAFE_HOMING
 
 #if ENABLED(Z_SAFE_HOMING)
-  #define Z_SAFE_HOMING_X_POINT X_CENTER  // (mm) X point for Z homing
-  #define Z_SAFE_HOMING_Y_POINT Y_CENTER  // (mm) Y point for Z homing
+  // Pegboard (2026-12-03): Michael jogged the head; M114 at 12:12:26 AEDT was
+  // X220.00 Y10.00 (laser/nozzle). Probe = nozzle + {-45,-9} = (175, 1).
+  // These points are the PROBE landing position (G28.cpp: destination = point
+  // - probe.offset). Nearest hole (172.5,12.5) is 9.67 mm from the hole edge;
+  // plate edge (overhang -3.25) is 4.25 mm away. Nozzle goes to (220, 10),
+  // inside 0..220 soft limits (on X_MAX).
+  #define Z_SAFE_HOMING_X_POINT 175       // (mm) probe X for Z homing (was 7; originally X_CENTER=110)
+  #define Z_SAFE_HOMING_Y_POINT 1         // (mm) probe Y for Z homing (was 7; originally Y_CENTER=110)
   //#define Z_SAFE_HOMING_POINT_ABSOLUTE  // Ignore home offsets (M206) for Z homing position
 #endif
 
