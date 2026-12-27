@@ -1299,11 +1299,27 @@
  * Endstop "Hit" State
  * Set to the state (HIGH or LOW) that applies to each endstop.
  */
+/**
+ * Burnie: what is plugged into Z- (PB13) for Z homing. Change this one line to swap sensors.
+ *   Z_HOME_PLATE_CONTACT : spring on the tool insert -> Z- signal, base plate -> Z- ground. Open until it touches.
+ *                          A broken wire looks like "not touching": test with M119 before each G28.
+ *   Z_HOME_MICROSWITCH   : microswitch wired normally closed (COM + NC). A broken wire reads TRIGGERED.
+ */
+#define Z_HOME_PLATE_CONTACT 1
+#define Z_HOME_MICROSWITCH   2
+#define Z_HOME_SENSOR Z_HOME_PLATE_CONTACT
+
 #define X_MIN_ENDSTOP_HIT_STATE HIGH
 #define X_MAX_ENDSTOP_HIT_STATE HIGH
 #define Y_MIN_ENDSTOP_HIT_STATE HIGH
 #define Y_MAX_ENDSTOP_HIT_STATE HIGH
-#define Z_MIN_ENDSTOP_HIT_STATE HIGH
+#if Z_HOME_SENSOR == Z_HOME_PLATE_CONTACT
+  #define Z_MIN_ENDSTOP_HIT_STATE LOW
+#elif Z_HOME_SENSOR == Z_HOME_MICROSWITCH
+  #define Z_MIN_ENDSTOP_HIT_STATE HIGH
+#else
+  #error "Z_HOME_SENSOR must be Z_HOME_PLATE_CONTACT or Z_HOME_MICROSWITCH."
+#endif
 #define Z_MAX_ENDSTOP_HIT_STATE HIGH
 #define I_MIN_ENDSTOP_HIT_STATE HIGH
 #define I_MAX_ENDSTOP_HIT_STATE HIGH
@@ -1338,10 +1354,10 @@
  *
  * :[2,3,4,5,6,7]
  */
-//#define ENDSTOP_NOISE_THRESHOLD 2
+#define ENDSTOP_NOISE_THRESHOLD 2
 
 // Check for stuck or disconnected endstops during homing moves.
-//#define DETECT_BROKEN_ENDSTOP
+#define DETECT_BROKEN_ENDSTOP
 
 //=============================================================================
 //============================== Movement Settings ============================
@@ -1368,7 +1384,7 @@
  * Override with M92 (when enabled below)
  *                                      X, Y, Z [, I [, J [, K...]]], E0 [, E1[, E2...]]
  */
-#define DEFAULT_AXIS_STEPS_PER_UNIT   { 80, 80, 400 }       // X Y Z (EXTRUDERS 0 → no E)
+#define DEFAULT_AXIS_STEPS_PER_UNIT   { 400, 80, 400 }      // X (T8 screw, 8 mm lead: 200 * 16 / 8) Y Z (EXTRUDERS 0 → no E)
 
 /**
  * Enable support for M92. Disable to save at least ~530 bytes of flash.
@@ -1380,7 +1396,7 @@
  * Override with M203
  *                                      X, Y, Z [, I [, J [, K...]]], E0 [, E1[, E2...]]
  */
-#define DEFAULT_MAX_FEEDRATE          { 300, 300, 5 }       // X Y Z
+#define DEFAULT_MAX_FEEDRATE          { 60, 300, 5 }        // X (lead screw) Y Z
 
 //#define LIMITED_MAX_FR_EDITING        // Limit edit via M203 or LCD to DEFAULT_MAX_FEEDRATE * 2
 #if ENABLED(LIMITED_MAX_FR_EDITING)
@@ -1483,10 +1499,10 @@
  * The probe replaces the Z-MIN endstop and is used for Z homing.
  * (Automatically enables USE_PROBE_FOR_Z_HOMING.)
  */
-#define Z_MIN_PROBE_USES_Z_MIN_ENDSTOP_PIN
+//#define Z_MIN_PROBE_USES_Z_MIN_ENDSTOP_PIN
 
 // Force the use of the probe for Z-axis homing
-#define USE_PROBE_FOR_Z_HOMING
+//#define USE_PROBE_FOR_Z_HOMING
 
 /**
  * Z_MIN_PROBE_PIN
@@ -1550,7 +1566,7 @@
 /**
  * The BLTouch probe uses a Hall effect sensor and emulates a servo.
  */
-#define BLTOUCH
+//#define BLTOUCH  // 3D Touch burned out (Dec 2026)
 
 /**
  * MagLev V4 probe by MDD
@@ -1910,7 +1926,7 @@
 // @section stepper drivers
 
 // Invert the stepper direction. Change (or reverse the motor connector) if an axis goes the wrong way.
-#define INVERT_X_DIR false
+#define INVERT_X_DIR true   // Lead screw drive (Dec 2026)
 #define INVERT_Y_DIR false
 #define INVERT_Z_DIR true
 //#define INVERT_I_DIR false
@@ -1945,7 +1961,7 @@
 //#define Z_CLEARANCE_FOR_HOMING  4   // (mm) Minimal Z height before homing (G28) for Z clearance above the bed, clamps, ...
                                       // You'll need this much clearance above Z_MAX_POS to avoid grinding.
 
-//#define Z_AFTER_HOMING         10   // (mm) Height to move to after homing (if Z was homed)
+#define Z_AFTER_HOMING            5   // (mm) Height to move to after homing (if Z was homed)
 //#define XY_AFTER_HOMING { 10, 10 }  // (mm) Move to an XY position after homing (and raising Z)
 
 //#define EVENT_GCODE_AFTER_HOMING "M300 P440 S200"  // Commands to run after G28 (and move to XY_AFTER_HOMING)
@@ -2205,7 +2221,7 @@
  */
 //#define AUTO_BED_LEVELING_3POINT
 //#define AUTO_BED_LEVELING_LINEAR
-#define AUTO_BED_LEVELING_BILINEAR
+//#define AUTO_BED_LEVELING_BILINEAR  // Needs a probe
 //#define AUTO_BED_LEVELING_UBL
 //#define MESH_BED_LEVELING
 
@@ -2380,7 +2396,7 @@
  * Add a bed leveling sub-menu for ABL or MBL.
  * Include a guided procedure if manual probing is enabled.
  */
-#define LCD_BED_LEVELING
+//#define LCD_BED_LEVELING
 
 #if ENABLED(LCD_BED_LEVELING)
   #define MESH_EDIT_Z_STEP  0.025 // (mm) Step size while manually probing Z axis.
@@ -2450,19 +2466,14 @@
 #define Z_SAFE_HOMING
 
 #if ENABLED(Z_SAFE_HOMING)
-  // Pegboard (2026-12-03): Michael jogged the head; M114 at 12:12:26 AEDT was
-  // X220.00 Y10.00 (laser/nozzle). Probe = nozzle + {-45,-9} = (175, 1).
-  // These points are the PROBE landing position (G28.cpp: destination = point
-  // - probe.offset). Nearest hole (172.5,12.5) is 9.67 mm from the hole edge;
-  // plate edge (overhang -3.25) is 4.25 mm away. Nozzle goes to (220, 10),
-  // inside 0..220 soft limits (on X_MAX).
-  #define Z_SAFE_HOMING_X_POINT 175       // (mm) probe X for Z homing (was 7; originally X_CENTER=110)
-  #define Z_SAFE_HOMING_Y_POINT 1         // (mm) probe Y for Z homing (was 7; originally Y_CENTER=110)
+  // The tool itself touches the base plate, so this is where the TOOL goes (no probe offset).
+  #define Z_SAFE_HOMING_X_POINT X_CENTER  // (mm) X point for Z homing
+  #define Z_SAFE_HOMING_Y_POINT Y_CENTER  // (mm) Y point for Z homing
   //#define Z_SAFE_HOMING_POINT_ABSOLUTE  // Ignore home offsets (M206) for Z homing position
 #endif
 
 // Homing speeds (linear=mm/min, rotational=°/min)
-#define HOMING_FEEDRATE_MM_M { (50*60), (50*60), (4*60) }
+#define HOMING_FEEDRATE_MM_M { (20*60), (50*60), (4*60) }
 
 // Edit homing feedrates with M210 and MarlinUI menu items
 //#define EDITABLE_HOMING_FEEDRATE

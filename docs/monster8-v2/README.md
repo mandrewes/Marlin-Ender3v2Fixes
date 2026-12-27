@@ -7,6 +7,21 @@ configured; laser PWM available for scope/owner bring-up.
 
 Cloud agents do **not** flash hardware and do **not** move axes or fire a laser.
 
+## Burnie changes, 2026-12-27 (these replace the Phase 1 details below)
+
+Not yet tested on the machine.
+
+- Branch is now `bugfix-2.1.x`. The firmware Burnie ran before this is commit `d102842820`.
+- X: T8 lead screw (8 mm lead), 400 steps/mm, direction inverted, max 60 mm/s, homes at 20 mm/s.
+- Z: the 3D Touch burned out. Z homes on the Z- input with the tool touching the base plate at the bed centre,
+  then lifts to Z5. No probe, so no G29 or auto levelling.
+- `Z_HOME_SENSOR` in `Configuration.h` picks `Z_HOME_PLATE_CONTACT` (closes to ground on touch) or
+  `Z_HOME_MICROSWITCH` (normally closed).
+- Settings version is V92: the first boot replaces all saved settings with these defaults. Save `M503` output first.
+
+Before the first `G28`, with `M119`: `z_min` is open, and TRIGGERED when the spring touches the plate; `x_min` is
+TRIGGERED when its switch is pressed by hand. Jog X+ a little and check it moves away from the X switch.
+
 ## Build / flash identity
 
 | Item | Value |
