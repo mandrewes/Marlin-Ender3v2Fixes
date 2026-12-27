@@ -19,6 +19,9 @@ Not yet tested on the machine.
   `Z_HOME_MICROSWITCH` (normally closed).
 - Settings version is V92: the first boot replaces all saved settings with these defaults. Save `M503` output first.
 
+Wiring sheet to print: [burnie-z-contact-wiring.pdf](burnie-z-contact-wiring.pdf). Z- (J34): V empty, G to the base plate,
+S to the spring.
+
 Before the first `G28`, with `M119`: `z_min` is open, and TRIGGERED when the spring touches the plate; `x_min` is
 TRIGGERED when its switch is pressed by hand. Jog X+ a little and check it moves away from the X switch.
 
