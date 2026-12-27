@@ -530,3 +530,7 @@ Marlin/src/
 ---
 
 _This document was consolidated from `docs/project-summary.md` into the top-level `AGENTS.md` on 2026-07-11 to serve as the canonical repo orientation reference. It reflects the codebase as of the bugfix-2.1.x branch._
+
+## Laser conversion
+Notes, pinout and the task list for the Ender-3 V2 laser/router conversion are in `docs/laser-conversion/` (`tasks.md`, `laser-pinout.md`). Read these before changing cutter, pin or hotend config.
+- Board pinout diagram: `docs/laser-conversion/creality-v422-laser-pinout.png` (Z-STOP PA7 = laser PWM; BLTouch kept)
