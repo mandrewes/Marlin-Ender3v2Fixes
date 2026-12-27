@@ -81,6 +81,21 @@ void GcodeSuite::M3_M4(const bool is_M4) {
   if (cutter.cutter_mode == CUTTER_MODE_STANDARD)
     planner.synchronize();   // Wait for previous movement commands (G0/G1/G2/G3) to complete before changing power
 
+  #if ENABLED(HAL_CAN_SET_PWM_FREQ) && SPINDLE_LASER_FREQUENCY
+    // F<hz>: set the PWM frequency (SPINDLE_LASER_FREQUENCY_MIN..MAX Hz), reported as "Laser PWM frequency: <n> Hz".
+    // 'M3 F' (no value) only reports it. When F is the only parameter (no S, O or I) nothing else happens:
+    // the laser is NOT switched on and the power is not changed. With S/O/I the rest of M3/M4 runs as before.
+    if (parser.seen('F')) {
+      if (parser.seenval('F') && !cutter.set_frequency(parser.value_ulong())) {
+        SERIAL_ECHOLNPGM("?M3/M4 F out of range, frequency unchanged; allowed Hz: ", SPINDLE_LASER_FREQUENCY_MIN, "..", SPINDLE_LASER_FREQUENCY_MAX);
+        SERIAL_ECHOLNPGM("Laser PWM frequency: ", cutter.frequency, " Hz");
+        return;
+      }
+      SERIAL_ECHOLNPGM("Laser PWM frequency: ", cutter.frequency, " Hz");
+      if (!parser.seen('S') && !parser.seen('O') && !parser.seen('I')) return;
+    }
+  #endif
+
   #if ENABLED(LASER_FEATURE)
     if (parser.seen_test('I')) {
       cutter.cutter_mode = is_M4 ? CUTTER_MODE_DYNAMIC : CUTTER_MODE_CONTINUOUS;

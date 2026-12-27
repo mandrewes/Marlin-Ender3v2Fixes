@@ -3835,6 +3835,8 @@
   #if ENABLED(SPINDLE_LASER_USE_PWM)
     #define SPINDLE_LASER_PWM_INVERT    false  // Set to "true" if the speed/power goes up when you want it to go slower
     #define SPINDLE_LASER_FREQUENCY     1000   // (Hz) 1 kHz HW PWM (TIM8 on PC7)
+    #define SPINDLE_LASER_FREQUENCY_MIN  100   // (Hz) lowest PWM frequency accepted by 'M3/M4 F<hz>' and the LCD menu
+    #define SPINDLE_LASER_FREQUENCY_MAX 10000  // (Hz) highest accepted (TIM8 @168 MHz: 16800 counts at 10 kHz, 8-bit duty is exact)
                                                // ESP32: If SPINDLE_LASER_PWM_PIN is onboard then <=78125Hz. For I2S expander
                                                //  the frequency determines the PWM resolution. 2500Hz = 0-100, 977Hz = 0-255, ...
                                                //  (250000 / SPINDLE_LASER_FREQUENCY) = max value.

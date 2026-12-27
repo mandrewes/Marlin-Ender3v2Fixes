@@ -94,6 +94,16 @@ void SpindleLaser::init() {
   TERN_(I2C_AMMETER, ammeter.init());                                 // Init I2C Ammeter
 }
 
+#if ENABLED(HAL_CAN_SET_PWM_FREQ) && SPINDLE_LASER_FREQUENCY
+  bool SpindleLaser::set_frequency(const uint32_t hz) {
+    if (hz < (SPINDLE_LASER_FREQUENCY_MIN) || hz > (SPINDLE_LASER_FREQUENCY_MAX)) return false;
+    frequency = cutter_frequency_t(hz);
+    if (enabled() && last_power_applied) _set_ocr(last_power_applied); // re-sets frequency, then the same duty
+    else refresh_frequency();                                           // laser off / 0 power: only the timer period
+    return true;
+  }
+#endif
+
 #if ENABLED(SPINDLE_LASER_USE_PWM)
   /**
    * Set the cutter PWM directly to the given ocr value

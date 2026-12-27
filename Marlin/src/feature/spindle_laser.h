@@ -123,6 +123,18 @@ public:
     static void refresh_frequency() { hal.set_pwm_frequency(pin_t(SPINDLE_LASER_PWM_PIN), frequency); }
   #endif
 
+  #if ENABLED(HAL_CAN_SET_PWM_FREQ) && SPINDLE_LASER_FREQUENCY
+    #ifndef SPINDLE_LASER_FREQUENCY_MIN
+      #define SPINDLE_LASER_FREQUENCY_MIN 100
+    #endif
+    #ifndef SPINDLE_LASER_FREQUENCY_MAX
+      #define SPINDLE_LASER_FREQUENCY_MAX 10000
+    #endif
+    // Set the PWM frequency at runtime ('M3/M4 F<hz>'). Returns false (and changes nothing) if out of range.
+    // If the cutter is currently emitting, the duty is re-applied so the power does not change.
+    static bool set_frequency(const uint32_t hz);
+  #endif
+
   // Modifying this function should update everywhere
   static bool enabled(const cutter_power_t opwr) { return opwr > 0; }
   static bool enabled() { return enable_state; }
