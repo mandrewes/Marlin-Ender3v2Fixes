@@ -19,7 +19,7 @@ X carriage or gantry, or the spring bending; not found yet. That build starts X 
   touches each. Outside that the slope is continued. `M500` saves the mesh; every `G28` turns it on.
 - Z offset: `M851 Z-0.9` (default), from the 0.90 saved on the machine as `M206 Z` on 2026-12-28. Leave `M206 Z` at 0 with this
   firmware, or the offset is counted twice in the mesh.
-- X max is 214 (was 220): the new camera mount hits the right wheel beyond it. Not in the 17:42:29 build.
+- X max is 180 (was 214, 220): the head jammed at X185 with the new camera arm. Auto levelling probes X 30 to 175.
 - Settings version V93: the first boot replaces all saved settings.
 
 ## Burnie changes, 2026-12-27 (these replace the Phase 1 details below)

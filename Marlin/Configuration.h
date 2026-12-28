@@ -1767,7 +1767,7 @@
 
 // Most probes should stay away from the edges of the bed, but
 // with NOZZLE_AS_PROBE this can be negative for a wider probing area.
-#define PROBING_MARGIN 30   // Burnie: probe X/Y 30 to 190, the corners already used for levelling by hand
+#define PROBING_MARGIN 30   // Burnie: probe Y 30 to 190, X 30 to 175 (right margin in Configuration_adv.h)
 
 // X and Y axis travel speed between probes.
 // Leave undefined to use the average of the current XY homing feedrate.
@@ -1996,7 +1996,7 @@
 // @section geometry
 
 // The size of the printable area
-#define X_BED_SIZE 214   // Burnie: right end trimmed 6 mm (2026-12-28), the camera mount hits the right wheel beyond it
+#define X_BED_SIZE 180   // Burnie: the head jams at X185 with the 2026-12-28 camera arm
 #define Y_BED_SIZE 220
 
 // Travel limits (linear=mm, rotational=°) after homing, corresponding to endstop positions.
