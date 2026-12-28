@@ -9,7 +9,11 @@ Cloud agents do **not** flash hardware and do **not** move axes or fire a laser.
 
 ## Burnie auto levelling, 2026-12-28
 
-Not yet flashed or tested on the machine. Replaces the Z notes of 2026-12-27 below.
+Flashed 2026-12-28 (build 17:42:29). Homing and `G29` work. Replaces the Z notes of 2026-12-27 below.
+
+First `G29`: no map saved. Heights depend on the X travel direction: X125 Y110 read -0.09 and -0.08 arriving from the left, +0.13
+from the right (one more reading from the right agreed). `G29` zigzags, so every other row was about 0.2 mm off. Likely play in the
+X carriage or gantry, or the spring bending; not found yet. That build starts X at 60 (use `G29 L30`); fixed in the source since.
 
 - The spring contact is now Marlin's probe (`NOZZLE_AS_PROBE`, Z- input): `G29` measures 5 x 5 points over X/Y 30 to 190, two
   touches each. Outside that the slope is continued. `M500` saves the mesh; every `G28` turns it on.
