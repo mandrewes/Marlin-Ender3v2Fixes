@@ -1996,7 +1996,7 @@
 // @section geometry
 
 // The size of the printable area
-#define X_BED_SIZE 220
+#define X_BED_SIZE 214   // Burnie: right end trimmed 6 mm (2026-12-28), the camera mount hits the right wheel beyond it
 #define Y_BED_SIZE 220
 
 // Travel limits (linear=mm, rotational=°) after homing, corresponding to endstop positions.
@@ -2467,7 +2467,7 @@
 
 #if ENABLED(Z_SAFE_HOMING)
   // The tool itself touches the base plate, so this is where the TOOL goes (no probe offset).
-  #define Z_SAFE_HOMING_X_POINT X_CENTER  // (mm) X point for Z homing
+  #define Z_SAFE_HOMING_X_POINT 110       // (mm) X point for Z homing
   #define Z_SAFE_HOMING_Y_POINT Y_CENTER  // (mm) Y point for Z homing
   //#define Z_SAFE_HOMING_POINT_ABSOLUTE  // Ignore home offsets (M206) for Z homing position
 #endif
