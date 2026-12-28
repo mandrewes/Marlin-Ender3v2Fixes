@@ -7,6 +7,16 @@ configured; laser PWM available for scope/owner bring-up.
 
 Cloud agents do **not** flash hardware and do **not** move axes or fire a laser.
 
+## Burnie auto levelling, 2026-12-28
+
+Not yet flashed or tested on the machine. Replaces the Z notes of 2026-12-27 below.
+
+- The spring contact is now Marlin's probe (`NOZZLE_AS_PROBE`, Z- input): `G29` measures 5 x 5 points over X/Y 30 to 190, two
+  touches each. Outside that the slope is continued. `M500` saves the mesh; every `G28` turns it on.
+- Z offset: `M851 Z-0.9` (default), from the 0.90 saved on the machine as `M206 Z` on 2026-12-28. Leave `M206 Z` at 0 with this
+  firmware, or the offset is counted twice in the mesh.
+- Settings version V93: the first boot replaces all saved settings.
+
 ## Burnie changes, 2026-12-27 (these replace the Phase 1 details below)
 
 Not yet tested on the machine.
